@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------
+# Starts the whole system:  docker compose up --build
+#   TaxiFlow app -> http://localhost:8080
+#   MySQL        -> localhost:3307 (data kept in the mysql-data volume)
+# ---------------------------------------------------------------
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: taxiflow-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: taxiflow
+      MYSQL_USER: taxiflow
+      MYSQL_PASSWORD: taxiflow
+      MYSQL_ROOT_PASSWORD: rootpass
+      TZ: Asia/Kolkata
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - taxiflow-net
+
+  app:
+    build: .
+    # Jenkins sets IMAGE_TAG to the build number; locally it is "latest"
+    image: taxiflow:${IMAGE_TAG:-latest}
+    container_name: taxiflow-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: taxiflow
+      DB_USER: taxiflow
+      DB_PASSWORD: taxiflow
+      TZ: Asia/Kolkata
+    ports:
+      - "8080:8080"
+    networks:
+      - taxiflow-net
+
+volumes:
+  mysql-data:
+
+networks:
+  taxiflow-net:

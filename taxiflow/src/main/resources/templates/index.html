@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Book a taxi')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <span class="eyebrow">Local rides, booked online</span>
+            <h1>Your ride across the city,<br><span class="highlight">fare known upfront.</span></h1>
+            <p class="lead">Book an auto or cab in seconds, see the price before you go, and keep a record of every trip.
+                Drivers get ride requests on their phone. Operators run everything from one dashboard.</p>
+            <div class="hero-actions">
+                <a sec:authorize="!isAuthenticated()" th:href="@{/register/passenger}" class="btn btn-primary btn-lg">Book your first ride</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}" class="btn btn-primary btn-lg">Go to my dashboard</a>
+                <a sec:authorize="!isAuthenticated()" th:href="@{/register/driver}" class="btn btn-outline btn-lg">Become a driver</a>
+            </div>
+            <ul class="hero-points">
+                <li>✔ Upfront fares</li>
+                <li>✔ Live ride status</li>
+                <li>✔ Full trip history</li>
+            </ul>
+        </div>
+
+        <div class="card estimator" data-fare-estimator>
+            <h3>Check your fare</h3>
+            <p class="muted small">Base ₹<span th:text="${baseFare}">30</span> + ₹<span th:text="${ratePerKm}">12</span>/km, adjusted by vehicle</p>
+            <div class="route-inputs">
+                <label class="field">
+                    <span class="dot dot-green"></span>
+                    <select data-pickup>
+                        <option value="">Pickup location</option>
+                        <option th:each="l : ${locations}" th:value="${l.name}" th:text="${l.name}"></option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span class="dot dot-red"></span>
+                    <select data-drop>
+                        <option value="">Drop location</option>
+                        <option th:each="l : ${locations}" th:value="${l.name}" th:text="${l.name}"></option>
+                    </select>
+                </label>
+            </div>
+            <div data-fare-results class="fare-results">
+                <p class="muted small center">Choose pickup and drop to see prices for every vehicle.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container features">
+    <div class="feature">
+        <div class="feature-icon">🧍</div>
+        <h3>For passengers</h3>
+        <p>Pick from preset city places, compare Auto, Hatchback, Sedan and SUV prices, book, track and cancel before the trip starts.</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">🧑‍✈️</div>
+        <h3>For drivers</h3>
+        <p>Go online, see nearby requests for your vehicle type, accept or skip, and update the ride from pickup to drop. Earnings are tracked automatically.</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">📊</div>
+        <h3>For operators</h3>
+        <p>One dashboard for passengers, drivers and bookings. Verify drivers, disable accounts, cancel bookings and watch revenue.</p>
+    </div>
+</section>
+
+<section class="container vehicles">
+    <h2 class="section-title">Choose how you ride</h2>
+    <div class="vehicle-grid">
+        <div class="vehicle-card" th:each="v : ${vehicleTypes}">
+            <div class="vehicle-icon" th:text="${v.icon}">🚗</div>
+            <h4 th:text="${v.label}">Sedan</h4>
+            <p class="muted small"><span th:text="${v.seats}">4</span> seats · from ₹<span th:text="${#numbers.formatDecimal(v.minimumFare, 1, 0)}">60</span></p>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

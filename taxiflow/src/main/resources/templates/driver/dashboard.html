@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Driver dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page" data-driver-dashboard
+      th:attr="data-driver-online=${profile.online}, data-driver-has-active=${activeRide != null}">
+    <div class="page-head">
+        <div>
+            <h1>Driver dashboard</h1>
+            <p class="muted" th:text="${profile.vehicleType.icon + ' ' + profile.vehicleModel + ' · ' + profile.vehicleNumber}">Car</p>
+        </div>
+        <div class="live-bar">
+            <span class="live-pill"><span class="pulse-dot"></span>Live · <span data-live-time>Just now</span></span>
+            <form th:action="@{/driver/status}" method="post" class="online-toggle">
+                <input type="hidden" name="online" th:value="${!profile.online}">
+                <button type="submit" class="toggle" th:classappend="${profile.online} ? 'on' : ''"
+                        th:disabled="${!profile.canTakeRides()}">
+                    <span class="knob"></span>
+                    <span class="toggle-text" th:text="${profile.online} ? 'Online' : 'Offline'">Offline</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="alert alert-warning" th:if="${!profile.verified}">
+        ⏳ Your documents are waiting for admin verification. You can go online once you're verified.
+    </div>
+    <div class="alert alert-error" th:if="${profile.suspended}">
+        ⛔ Your account is suspended. Please contact the TaxiFlow office.
+    </div>
+
+    <div class="stats-grid-4">
+        <div class="stat stat-accent">
+            <span class="stat-icon">💵</span>
+            <span class="stat-label">Today's earnings</span>
+            <span class="stat-value" data-d-today th:text="'₹' + ${#numbers.formatDecimal(todayEarnings, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+            <span class="stat-sub" th:text="${profile.online} ? '🟢 Online &amp; active' : '⚪ Currently offline'">Offline</span>
+        </div>
+        <div class="stat">
+            <span class="stat-icon">💰</span>
+            <span class="stat-label">Total earnings</span>
+            <span class="stat-value" data-d-total th:text="'₹' + ${#numbers.formatDecimal(earnings, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-icon">✅</span>
+            <span class="stat-label">Completed trips</span>
+            <span class="stat-value" data-d-trips th:text="${completedTrips}">0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-icon">🛣️</span>
+            <span class="stat-label">Distance driven</span>
+            <span class="stat-value" data-d-km th:text="${totalKm + ' km'}">0 km</span>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- Left column: Active Ride OR Live Request Queue -->
+        <div>
+            <div th:if="${activeRide != null}" class="card active-ride"
+                 th:attr="data-map-pickup=${activeRide.pickupLocation}, data-map-drop=${activeRide.dropLocation}">
+                <div class="card-head">
+                    <h3>Current ride #<span th:text="${activeRide.id}">1</span></h3>
+                    <span th:replace="~{fragments/layout :: badge(${activeRide.status})}"></span>
+                </div>
+                <div class="route">
+                    <div class="route-point"><span class="dot dot-green"></span><span th:text="${activeRide.pickupLocation}">A</span></div>
+                    <div class="route-line"></div>
+                    <div class="route-point"><span class="dot dot-red"></span><span th:text="${activeRide.dropLocation}">B</span></div>
+                </div>
+                <div class="ride-meta">
+                    <span th:text="${activeRide.distanceKm + ' km'}">5 km</span>
+                    <span th:text="${activeRide.paymentMethod.label}">Cash</span>
+                    <strong th:text="'₹' + ${activeRide.fare}">₹100</strong>
+                </div>
+                <div class="driver-box mt-12">
+                    <span class="avatar avatar-lg" th:text="${activeRide.passenger.initials}">RK</span>
+                    <div>
+                        <b th:text="${activeRide.passenger.fullName}">Passenger</b>
+                        <div class="muted small">Passenger</div>
+                    </div>
+                    <a class="btn btn-outline btn-sm" th:href="'tel:' + ${activeRide.passenger.phone}"
+                       th:text="'📞 ' + ${activeRide.passenger.phone}">Call</a>
+                </div>
+                <form th:action="@{/driver/rides/{id}/advance(id=${activeRide.id})}" method="post">
+                    <button type="submit" class="btn btn-primary btn-block btn-lg"
+                            th:text="${activeRide.status.driverActionLabel}">Next</button>
+                </form>
+            </div>
+
+            <div th:if="${activeRide == null}" class="card">
+                <div class="card-head">
+                    <h3>Incoming ride requests <span class="badge badge-requested" data-d-req-count
+                                                      th:text="${#lists.size(requests)}">0</span></h3>
+                    <span class="muted small" th:if="${profile.online}">Auto-syncing live</span>
+                </div>
+                <div data-d-requests>
+                    <div th:if="${!profile.online}" class="empty-state">
+                        <div class="big-emoji">😴</div>
+                        <p class="muted">You're offline. Go online to start receiving ride requests.</p>
+                    </div>
+                    <div th:if="${profile.online and #lists.isEmpty(requests)}" class="empty-state">
+                        <div class="big-emoji">📡</div>
+                        <p class="muted">No open requests for <b th:text="${profile.vehicleType.label}">your vehicle</b> right now. Listening for rides…</p>
+                    </div>
+                    <div class="request-list" th:unless="${#lists.isEmpty(requests)}">
+                        <div class="request" th:each="r : ${requests}"
+                             th:attr="data-req-pickup=${r.pickupLocation}, data-req-drop=${r.dropLocation}">
+                            <div class="request-main">
+                                <div class="route compact">
+                                    <div class="route-point"><span class="dot dot-green"></span><span th:text="${r.pickupLocation}">A</span></div>
+                                    <div class="route-point"><span class="dot dot-red"></span><span th:text="${r.dropLocation}">B</span></div>
+                                </div>
+                                <div class="muted small">
+                                    <span th:text="${r.passenger.fullName}">Passenger</span> ·
+                                    <span th:text="${r.distanceKm + ' km'}">5 km</span> ·
+                                    <span th:text="${r.paymentMethod.label}">Cash</span> ·
+                                    <span th:text="${#temporals.format(r.createdAt, 'hh:mm a')}">time</span>
+                                </div>
+                            </div>
+                            <div class="request-fare" th:text="'₹' + ${r.fare}">₹100</div>
+                            <div class="request-actions">
+                                <form th:action="@{/driver/requests/{id}/accept(id=${r.id})}" method="post">
+                                    <button class="btn btn-primary btn-sm" type="submit">Accept</button>
+                                </form>
+                                <form th:action="@{/driver/requests/{id}/reject(id=${r.id})}" method="post">
+                                    <button class="btn btn-ghost btn-sm" type="submit">Reject</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column: Route Map + Recent Trips -->
+        <div>
+            <div class="card map-card">
+                <div class="card-head">
+                    <h3>Trip route preview</h3>
+                    <span class="map-legend">
+                        <span><i class="dot dot-green"></i> Pickup</span>
+                        <span><i class="dot dot-red"></i> Drop</span>
+                    </span>
+                </div>
+                <div class="city-map-wrap" data-city-map data-mode="preview">
+                    <div class="muted small center">Loading route map…</div>
+                </div>
+                <p class="muted small map-hint" data-driver-map-caption>
+                    <span th:if="${activeRide != null}" th:text="${activeRide.pickupLocation + ' → ' + activeRide.dropLocation}">Route</span>
+                    <span th:if="${activeRide == null and !#lists.isEmpty(requests)}"
+                          th:text="${requests[0].pickupLocation + ' → ' + requests[0].dropLocation}">Route</span>
+                    <span th:if="${activeRide == null and #lists.isEmpty(requests)}">Select or receive a ride request to preview its route.</span>
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3>Recent trips</h3>
+                    <a th:href="@{/driver/history}" class="small">Full history →</a>
+                </div>
+                <div data-d-recent>
+                    <div th:if="${#lists.isEmpty(recentTrips)}" class="empty-state small">
+                        <p class="muted">No trips yet.</p>
+                    </div>
+                    <ul class="ride-list" th:unless="${#lists.isEmpty(recentTrips)}">
+                        <li th:each="r : ${recentTrips}">
+                            <div class="ride-item">
+                                <span class="ri-icon" th:text="${r.vehicleType.icon}">🚗</span>
+                                <span class="ri-main">
+                                    <b th:text="${r.pickupLocation + ' → ' + r.dropLocation}">A → B</b>
+                                    <small class="muted" th:text="${r.passenger.fullName + ' · ' + #temporals.format(r.createdAt, 'dd MMM, hh:mm a')}">info</small>
+                                </span>
+                                <span class="ri-side">
+                                    <b th:text="'₹' + ${r.fare}">₹100</b>
+                                    <span th:replace="~{fragments/layout :: badge(${r.status})}"></span>
+                                </span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

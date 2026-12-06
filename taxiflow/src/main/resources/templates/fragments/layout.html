@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Shared <head> -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}">
+    <meta th:if="${_csrf != null}" name="_csrf_param" th:content="${_csrf.parameterName}">
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}">
+    <title th:text="${title} + ' · TaxiFlow'">TaxiFlow</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%95%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+
+
+<!-- Top navigation -->
+<header th:fragment="navbar" class="navbar">
+    <div class="container nav-inner">
+        <a th:href="@{/}" class="brand"><span class="brand-icon">🚕</span>Taxi<b>Flow</b></a>
+        <input type="checkbox" id="nav-toggle" class="nav-toggle">
+        <label for="nav-toggle" class="nav-burger" aria-label="Menu"><span></span></label>
+        <nav class="nav-links">
+            <th:block sec:authorize="hasRole('PASSENGER')">
+                <a th:href="@{/passenger}">Book a ride</a>
+                <a th:href="@{/passenger/history}">My rides</a>
+            </th:block>
+            <th:block sec:authorize="hasRole('DRIVER')">
+                <a th:href="@{/driver}">Dashboard</a>
+                <a th:href="@{/driver/history}">Trips &amp; earnings</a>
+            </th:block>
+            <th:block sec:authorize="hasRole('ADMIN')">
+                <a th:href="@{/admin}">Dashboard</a>
+                <a th:href="@{/admin/bookings}">Bookings</a>
+                <a th:href="@{/admin/drivers}">Drivers</a>
+                <a th:href="@{/admin/passengers}">Passengers</a>
+            </th:block>
+            <th:block sec:authorize="isAuthenticated()">
+                <span class="nav-user" th:if="${currentUser != null}">
+                    <span class="avatar" th:text="${currentUser.initials}">AB</span>
+                    <span th:text="${currentUser.fullName}">Name</span>
+                </span>
+                <form th:action="@{/logout}" method="post" class="inline">
+                    <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+                </form>
+            </th:block>
+            <th:block sec:authorize="!isAuthenticated()">
+                <a th:href="@{/login}">Log in</a>
+                <a th:href="@{/register/driver}">Drive with us</a>
+                <a th:href="@{/register/passenger}" class="btn btn-primary btn-sm">Sign up</a>
+            </th:block>
+        </nav>
+    </div>
+</header>
+
+<!-- Success / error messages -->
+<div th:fragment="flash" data-flash>
+    <div class="alert alert-success" th:if="${success}" th:text="${success}">Saved</div>
+    <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
+</div>
+
+<!-- Status badge -->
+<span th:fragment="badge(status)" class="badge" th:classappend="${'badge-' + status.cssClass}"
+      th:text="${status.label}">Status</span>
+
+<footer th:fragment="footer" class="footer">
+    <div class="container">
+        <span>🚕 TaxiFlow · Simple taxi booking for local operators</span>
+        <span class="muted">Payments are simulated · Distances are straight-line (Haversine)</span>
+    </div>
+</footer>
+
+</body>
+</html>

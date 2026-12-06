@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Passengers')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page">
+    <div class="page-head">
+        <div>
+            <h1>Passengers</h1>
+            <p class="muted" th:text="${#lists.size(passengers)} + ' registered'">0</p>
+        </div>
+        <input type="search" class="table-search" placeholder="Search name, email or phone…" data-table-search="passenger-table">
+    </div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card table-card">
+        <div th:if="${#lists.isEmpty(passengers)}" class="empty-state"><p class="muted">No passengers yet.</p></div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(passengers)}">
+            <table class="table" id="passenger-table">
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Account</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${passengers}">
+                    <td><span class="avatar" th:text="${p.initials}">AB</span> <span th:text="${p.fullName}">Name</span></td>
+                    <td th:text="${p.email}">email</td>
+                    <td th:text="${p.phone}">phone</td>
+                    <td th:text="${#temporals.format(p.createdAt, 'dd MMM yyyy')}">date</td>
+                    <td>
+                        <span class="badge" th:classappend="${p.enabled} ? 'badge-completed' : 'badge-cancelled'"
+                              th:text="${p.enabled} ? 'Active' : 'Disabled'">Active</span>
+                    </td>
+                    <td class="actions">
+                        <form th:action="@{/admin/users/{id}/toggle(id=${p.id})}" method="post">
+                            <input type="hidden" name="back" value="/admin/passengers">
+                            <button type="submit" class="btn btn-sm" th:classappend="${p.enabled} ? 'btn-danger-ghost' : 'btn-outline'"
+                                    th:text="${p.enabled} ? 'Disable' : 'Enable'">Disable</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

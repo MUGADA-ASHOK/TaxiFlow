@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bookings')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page">
+    <div class="page-head">
+        <div>
+            <h1>Bookings</h1>
+            <p class="muted" th:text="${#lists.size(bookings)} + ' shown'">0</p>
+        </div>
+        <input type="search" class="table-search" placeholder="Search passenger, driver, place…" data-table-search="booking-table">
+    </div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="filter-chips">
+        <a th:href="@{/admin/bookings}" class="chip-link" th:classappend="${selectedStatus == null} ? 'active' : ''">All</a>
+        <a th:each="s : ${statuses}" th:href="@{/admin/bookings(status=${s.name()})}" class="chip-link"
+           th:classappend="${selectedStatus == s} ? 'active' : ''" th:text="${s.label}">Status</a>
+    </div>
+
+    <div class="card table-card">
+        <div th:if="${#lists.isEmpty(bookings)}" class="empty-state"><p class="muted">No bookings match this filter.</p></div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(bookings)}">
+            <table class="table" id="booking-table">
+                <thead><tr><th>#</th><th>When</th><th>Passenger</th><th>Driver</th><th>Route</th><th>Vehicle</th><th>Fare</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="b : ${bookings}">
+                    <td th:text="${b.id}">1</td>
+                    <td th:text="${#temporals.format(b.createdAt, 'dd MMM yyyy, hh:mm a')}">date</td>
+                    <td th:text="${b.passenger.fullName}">name</td>
+                    <td th:text="${b.driver != null ? b.driver.fullName : '—'}">driver</td>
+                    <td>
+                        <span th:text="${b.pickupLocation + ' → ' + b.dropLocation}">A → B</span><br>
+                        <small class="muted" th:text="${b.distanceKm + ' km'}">km</small>
+                    </td>
+                    <td th:text="${b.vehicleType.icon + ' ' + b.vehicleType.label}">Sedan</td>
+                    <td><b th:text="'₹' + ${b.fare}">₹100</b></td>
+                    <td th:text="${b.paymentMethod.label}">Cash</td>
+                    <td><span th:replace="~{fragments/layout :: badge(${b.status})}"></span></td>
+                    <td class="actions">
+                        <form th:if="${b.status.active}" th:action="@{/admin/bookings/{id}/cancel(id=${b.id})}" method="post"
+                              onsubmit="return confirm('Cancel this booking?');">
+                            <button type="submit" class="btn btn-sm btn-danger-ghost">Cancel</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

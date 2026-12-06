@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${'Ride #' + ride.id})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page narrow"
+      th:attr="data-watch-ride=${ride.status.active} ? ${ride.id} : null, data-ride-status=${ride.status.name()}">
+    <a th:href="@{/passenger}" class="back-link">← Back</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>Ride #<span th:text="${ride.id}">1</span></h2>
+            <span th:replace="~{fragments/layout :: badge(${ride.status})}"></span>
+        </div>
+
+        <!-- Progress tracker -->
+        <ol class="tracker" th:unless="${ride.status.name() == 'CANCELLED'}">
+            <li th:each="s : ${flow}"
+                th:classappend="${s.step lt ride.status.step} ? 'done' : (${s.step == ride.status.step} ? 'current' : '')">
+                <span class="t-dot"></span>
+                <span class="t-label" th:text="${s.label}">Step</span>
+            </li>
+        </ol>
+        <div class="alert alert-error" th:if="${ride.status.name() == 'CANCELLED'}">
+            This ride was cancelled
+            <span th:if="${ride.cancelledBy == 'ADMIN'}">by the operator</span>
+            <span th:if="${ride.cancelledAt != null}" th:text="'on ' + ${#temporals.format(ride.cancelledAt, 'dd MMM yyyy, hh:mm a')}"></span>.
+        </div>
+
+        <p class="status-message" th:switch="${ride.status.name()}">
+            <span th:case="'REQUESTED'">⏳ Looking for a nearby <b th:text="${ride.vehicleType.label}">Sedan</b> driver… this page updates automatically.</span>
+            <span th:case="'DRIVER_ASSIGNED'">🚖 Your driver is on the way to the pickup point.</span>
+            <span th:case="'DRIVER_ARRIVING'">📍 Your driver has arrived at the pickup point.</span>
+            <span th:case="'IN_PROGRESS'">🛣️ Enjoy your ride! You're on the way to your destination.</span>
+            <span th:case="'COMPLETED'">✅ You've arrived. Thanks for riding with TaxiFlow!</span>
+        </p>
+
+        <div class="route">
+            <div class="route-point"><span class="dot dot-green"></span><span th:text="${ride.pickupLocation}">A</span></div>
+            <div class="route-line"></div>
+            <div class="route-point"><span class="dot dot-red"></span><span th:text="${ride.dropLocation}">B</span></div>
+        </div>
+
+        <dl class="details">
+            <div><dt>Vehicle</dt><dd th:text="${ride.vehicleType.icon + ' ' + ride.vehicleType.label}">Sedan</dd></div>
+            <div><dt>Distance</dt><dd th:text="${ride.distanceKm + ' km'}">5 km</dd></div>
+            <div><dt>Fare</dt><dd class="fare" th:text="'₹' + ${ride.fare}">₹100</dd></div>
+            <div><dt>Payment</dt><dd th:text="${ride.paymentMethod.label}">Cash</dd></div>
+            <div><dt>Booked</dt><dd th:text="${#temporals.format(ride.createdAt, 'dd MMM yyyy, hh:mm a')}">date</dd></div>
+            <div th:if="${ride.completedAt != null}"><dt>Completed</dt><dd th:text="${#temporals.format(ride.completedAt, 'dd MMM yyyy, hh:mm a')}">date</dd></div>
+        </dl>
+
+        <div class="driver-box" th:if="${ride.driver != null}">
+            <span class="avatar avatar-lg" th:text="${ride.driver.initials}">SB</span>
+            <div>
+                <b th:text="${ride.driver.fullName}">Driver</b>
+                <div class="muted small" th:if="${driverProfile != null}"
+                     th:text="${driverProfile.vehicleModel + ' · ' + driverProfile.vehicleNumber}">Car · Number</div>
+            </div>
+            <a class="btn btn-outline btn-sm" th:href="'tel:' + ${ride.driver.phone}" th:text="'📞 ' + ${ride.driver.phone}">Call</a>
+        </div>
+
+        <div class="receipt" th:if="${payment != null}">
+            <b>Payment received</b>
+            <span th:text="${payment.method.label} + ' · ₹' + ${payment.amount}">UPI · ₹100</span>
+            <span class="muted small" th:text="'Ref ' + ${payment.transactionRef}">Ref</span>
+        </div>
+
+        <form th:if="${ride.status.cancellableByPassenger}" th:action="@{/passenger/rides/{id}/cancel(id=${ride.id})}"
+              method="post" onsubmit="return confirm('Cancel this ride?');">
+            <button type="submit" class="btn btn-danger btn-block">Cancel ride</button>
+        </form>
+        <a th:unless="${ride.status.active}" th:href="@{/passenger}" class="btn btn-primary btn-block">Book another ride</a>
+    </div>
+</main>
+</body>
+</html>

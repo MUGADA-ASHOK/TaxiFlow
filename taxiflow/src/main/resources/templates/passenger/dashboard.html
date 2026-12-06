@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Passenger dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page" data-passenger-dashboard>
+    <div class="page-head">
+        <div>
+            <h1>Hi, <span th:text="${currentUser.fullName.split(' ')[0]}">Ravi</span> 👋</h1>
+            <p class="muted">Live ride booking, route map &amp; trip tracker</p>
+        </div>
+        <div class="live-bar">
+            <span class="live-pill"><span class="pulse-dot"></span>Live · <span data-live-time>Just now</span></span>
+            <a th:href="@{/passenger/history}" class="btn btn-outline btn-sm">Trip history</a>
+        </div>
+    </div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <!-- Passenger KPI Strip -->
+    <div class="stats-grid-4">
+        <div class="stat">
+            <span class="stat-icon">🚕</span>
+            <span class="stat-label">Completed rides</span>
+            <span class="stat-value" data-p-completed th:text="${completedRides}">0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-icon">💳</span>
+            <span class="stat-label">Total spent</span>
+            <span class="stat-value" data-p-spent th:text="'₹' + ${#numbers.formatDecimal(totalSpent, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-icon">📍</span>
+            <span class="stat-label">Distance travelled</span>
+            <span class="stat-value" data-p-km th:text="${totalKm + ' km'}">0 km</span>
+        </div>
+        <div class="stat stat-accent">
+            <span class="stat-icon">🟢</span>
+            <span class="stat-label">Drivers online now</span>
+            <span class="stat-value" data-p-online th:text="${onlineDrivers}">0</span>
+            <span class="stat-sub">Ready across Visakhapatnam</span>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- Left column: Active Ride OR Booking Form -->
+        <div>
+            <div th:if="${activeRide != null}" class="card active-ride" data-p-active-card
+                 th:attr="data-active-ride-id=${activeRide.id}, data-active-status=${activeRide.status.name()}, data-map-pickup=${activeRide.pickupLocation}, data-map-drop=${activeRide.dropLocation}">
+                <div class="card-head">
+                    <h3>Your current ride #<span th:text="${activeRide.id}">1</span></h3>
+                    <span class="badge" th:classappend="${'badge-' + activeRide.status.cssClass}"
+                          data-active-badge th:text="${activeRide.status.label}">Requested</span>
+                </div>
+
+                <ol class="tracker compact-tracker" data-active-tracker>
+                    <li th:each="s : ${flow}"
+                        th:attr="data-step=${s.step}"
+                        th:classappend="${s.step lt activeRide.status.step} ? 'done' : (${s.step == activeRide.status.step} ? 'current' : '')">
+                        <span class="t-dot"></span>
+                        <span class="t-label" th:text="${s.label}">Step</span>
+                    </li>
+                </ol>
+
+                <div class="route">
+                    <div class="route-point"><span class="dot dot-green"></span><span th:text="${activeRide.pickupLocation}">A</span></div>
+                    <div class="route-line"></div>
+                    <div class="route-point"><span class="dot dot-red"></span><span th:text="${activeRide.dropLocation}">B</span></div>
+                </div>
+                <div class="ride-meta">
+                    <span th:text="${activeRide.vehicleType.icon + ' ' + activeRide.vehicleType.label}">Sedan</span>
+                    <span th:text="${activeRide.distanceKm + ' km'}">5 km</span>
+                    <span th:text="${activeRide.paymentMethod.label}">UPI</span>
+                    <strong th:text="'₹' + ${activeRide.fare}">₹100</strong>
+                </div>
+
+                <div class="driver-box mt-12" data-active-driver th:if="${activeRide.driver != null}">
+                    <span class="avatar avatar-lg" th:text="${activeRide.driver.initials}">SB</span>
+                    <div>
+                        <b th:text="${activeRide.driver.fullName}">Driver</b>
+                        <div class="muted small" th:if="${activeDriverProfile != null}"
+                             th:text="${activeDriverProfile.vehicleModel + ' · ' + activeDriverProfile.vehicleNumber}">Car</div>
+                    </div>
+                    <a class="btn btn-outline btn-sm" th:href="'tel:' + ${activeRide.driver.phone}"
+                       th:text="'📞 ' + ${activeRide.driver.phone}">Call</a>
+                </div>
+                <div class="status-message mt-12" data-active-waiting th:if="${activeRide.driver == null}">
+                    ⏳ Matching you with an available <b th:text="${activeRide.vehicleType.label}">cab</b> driver… updates automatically.
+                </div>
+
+                <div class="btn-row mt-12">
+                    <a th:href="@{/passenger/rides/{id}(id=${activeRide.id})}" class="btn btn-primary flex-1">Full tracker</a>
+                    <form th:if="${activeRide.status.cancellableByPassenger}"
+                          th:action="@{/passenger/rides/{id}/cancel(id=${activeRide.id})}"
+                          method="post" onsubmit="return confirm('Cancel this ride?');" class="inline">
+                        <button type="submit" class="btn btn-danger">Cancel ride</button>
+                    </form>
+                </div>
+            </div>
+
+            <form th:if="${activeRide == null}" th:action="@{/passenger/book}" th:object="${bookingForm}" method="post"
+                  class="card booking-card" data-fare-estimator data-selectable id="booking-form">
+                <div class="card-head">
+                    <h3>Book a ride</h3>
+                    <span class="muted small">Click hubs on the map or pick below</span>
+                </div>
+                <div class="route-inputs">
+                    <label class="field">
+                        <span class="dot dot-green"></span>
+                        <select th:field="*{pickup}" data-pickup required>
+                            <option value="">Pickup location</option>
+                            <option th:each="l : ${locations}" th:value="${l.name}" th:text="${l.name}"></option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="dot dot-red"></span>
+                        <select th:field="*{drop}" data-drop required>
+                            <option value="">Drop location</option>
+                            <option th:each="l : ${locations}" th:value="${l.name}" th:text="${l.name}"></option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="trip-summary-strip">
+                    <span>Distance: <strong data-distance>—</strong></span>
+                    <span>Est. time: <strong data-eta>—</strong></span>
+                </div>
+
+                <div class="vehicle-options">
+                    <label class="vehicle-option" th:each="v : ${vehicleTypes}">
+                        <input type="radio" th:field="*{vehicleType}" th:value="${v}">
+                        <span class="vo-body">
+                            <span class="vo-icon" th:text="${v.icon}">🚗</span>
+                            <span class="vo-name">
+                                <span class="vo-title">
+                                    <b th:text="${v.label}">Sedan</b>
+                                    <span class="avail-pill"
+                                          th:attr="data-avail-for=${v.name()}"
+                                          th:classappend="${availableByVehicle[v.name()] > 0} ? 'avail-on' : 'avail-off'"
+                                          th:text="${availableByVehicle[v.name()] > 0 ? availableByVehicle[v.name()] + ' online' : 'None online'}">0 online</span>
+                                </span>
+                                <small class="muted" th:text="${v.seats + ' seats · min ₹' + #numbers.formatDecimal(v.minimumFare, 1, 0)}">4 seats</small>
+                            </span>
+                            <span class="vo-price" th:attr="data-fare-for=${v.name()}">—</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="payment-row">
+                    <span class="muted small">Pay with</span>
+                    <label class="chip" th:each="m : ${paymentMethods}">
+                        <input type="radio" th:field="*{paymentMethod}" th:value="${m}">
+                        <span th:text="${m.label}">Cash</span>
+                    </label>
+                </div>
+                <p class="muted small">Payment is simulated — instant confirmation, no charge.</p>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Request ride</button>
+            </form>
+        </div>
+
+        <!-- Right column: Interactive City Map + Recent Rides -->
+        <div>
+            <div class="card map-card">
+                <div class="card-head">
+                    <h3>City route map <span class="muted small">(Visakhapatnam)</span></h3>
+                    <span class="map-legend">
+                        <span><i class="dot dot-green"></i> Pickup</span>
+                        <span><i class="dot dot-red"></i> Drop</span>
+                    </span>
+                </div>
+                <div class="city-map-wrap" data-city-map
+                     th:attr="data-mode=${activeRide != null ? 'active' : 'book'}">
+                    <div class="muted small center">Loading city map…</div>
+                </div>
+                <p class="muted small map-hint" th:if="${activeRide == null}">
+                    Tip: Click a hub on the map to set Pickup first, then click another hub for Drop.
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3>Recent rides</h3>
+                    <a th:href="@{/passenger/history}" class="small">View all →</a>
+                </div>
+                <div data-p-recent>
+                    <div th:if="${#lists.isEmpty(recentRides)}" class="empty-state small">
+                        <div class="big-emoji">🛣️</div>
+                        <p class="muted">No rides yet. Your trips will show up here.</p>
+                    </div>
+                    <ul class="ride-list" th:unless="${#lists.isEmpty(recentRides)}">
+                        <li th:each="r : ${recentRides}" class="ride-row-wrap">
+                            <a th:href="@{/passenger/rides/{id}(id=${r.id})}" class="ride-item">
+                                <span class="ri-icon" th:text="${r.vehicleType.icon}">🚗</span>
+                                <span class="ri-main">
+                                    <b th:text="${r.pickupLocation + ' → ' + r.dropLocation}">A → B</b>
+                                    <small class="muted" th:text="${#temporals.format(r.createdAt, 'dd MMM, hh:mm a') + ' · ' + r.distanceKm + ' km'}">date</small>
+                                </span>
+                                <span class="ri-side">
+                                    <b th:text="'₹' + ${r.fare}">₹100</b>
+                                    <span th:replace="~{fragments/layout :: badge(${r.status})}"></span>
+                                </span>
+                            </a>
+                            <button th:if="${activeRide == null}" type="button"
+                                    class="btn btn-ghost btn-xs rebook-btn"
+                                    th:attr="data-rebook-pickup=${r.pickupLocation},
+                                             data-rebook-drop=${r.dropLocation},
+                                             data-rebook-vehicle=${r.vehicleType.name()},
+                                             data-rebook-payment=${r.paymentMethod.name()}">
+                                ↻ Rebook
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

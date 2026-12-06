@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign up')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container auth-page">
+    <div class="card auth-card">
+        <h2>Create your account</h2>
+        <p class="muted">Book rides and keep track of every trip.</p>
+        <form th:action="@{/register/passenger}" th:object="${form}" method="post" class="form" novalidate>
+            <label>Full name
+                <input type="text" th:field="*{fullName}" placeholder="Ravi Kumar" th:errorclass="invalid">
+                <small class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small>
+            </label>
+            <label>Email
+                <input type="email" th:field="*{email}" placeholder="you@example.com" th:errorclass="invalid">
+                <small class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
+            </label>
+            <label>Mobile number
+                <input type="tel" th:field="*{phone}" placeholder="9876543210" maxlength="10" th:errorclass="invalid">
+                <small class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></small>
+            </label>
+            <label>Password
+                <input type="password" th:field="*{password}" placeholder="At least 6 characters" th:errorclass="invalid">
+                <small class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></small>
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Sign up</button>
+        </form>
+        <p class="small center">Already have an account? <a th:href="@{/login}">Log in</a></p>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page" data-admin-dashboard>
+    <div class="page-head">
+        <div>
+            <h1>Admin dashboard</h1>
+            <p class="muted">Live fleet operations, ride monitoring &amp; revenue analytics</p>
+        </div>
+        <div class="live-bar">
+            <span class="live-pill"><span class="pulse-dot"></span>Live · <span data-live-time>Just now</span></span>
+            <button type="button" class="btn btn-outline btn-sm" data-live-toggle>Pause live</button>
+        </div>
+    </div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <!-- KPI Grid -->
+    <div class="stats-grid">
+        <a th:href="@{/admin/passengers}" class="stat">
+            <span class="stat-icon">🧍</span>
+            <span class="stat-label">Passengers</span>
+            <span class="stat-value" data-a-passengers th:text="${stats.totalPassengers}">0</span>
+        </a>
+        <a th:href="@{/admin/drivers}" class="stat">
+            <span class="stat-icon">🧑‍✈️</span>
+            <span class="stat-label">Drivers</span>
+            <span class="stat-value" data-a-drivers th:text="${stats.totalDrivers}">0</span>
+            <span class="stat-sub" data-a-drivers-sub
+                  th:text="${stats.onlineDrivers} + ' online · ' + ${stats.pendingVerification} + ' pending'">0 online</span>
+        </a>
+        <a th:href="@{/admin/bookings}" class="stat">
+            <span class="stat-icon">📋</span>
+            <span class="stat-label">Total bookings</span>
+            <span class="stat-value" data-a-bookings th:text="${stats.totalBookings}">0</span>
+            <span class="stat-sub" data-a-bookings-sub
+                  th:text="${stats.activeRides} + ' active · ' + ${stats.cancelledRides} + ' cancelled'">0 active</span>
+        </a>
+        <a th:href="@{/admin/bookings(status='COMPLETED')}" class="stat">
+            <span class="stat-icon">✅</span>
+            <span class="stat-label">Completed rides</span>
+            <span class="stat-value" data-a-completed th:text="${stats.completedRides}">0</span>
+        </a>
+        <div class="stat stat-accent">
+            <span class="stat-icon">💰</span>
+            <span class="stat-label">Revenue</span>
+            <span class="stat-value" data-a-revenue
+                  th:text="'₹' + ${#numbers.formatDecimal(stats.revenue, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+            <span class="stat-sub" data-a-today-rev
+                  th:text="'Today: ₹' + ${#numbers.formatDecimal(todayRevenue, 1, 'COMMA', 0, 'POINT')}">Today: ₹0</span>
+        </div>
+    </div>
+
+    <!-- Dynamic Analytics Charts -->
+    <div class="grid-3 analytics-grid">
+        <div class="card chart-card">
+            <div class="card-head">
+                <h3>7-day revenue &amp; trips</h3>
+                <span class="muted small">Completed</span>
+            </div>
+            <div class="chart-box" data-chart-daily>
+                <p class="muted small center">Loading chart…</p>
+            </div>
+        </div>
+
+        <div class="card chart-card">
+            <div class="card-head">
+                <h3>Revenue by vehicle</h3>
+                <span class="muted small">Fleet mix</span>
+            </div>
+            <div class="chart-box" data-chart-vehicle>
+                <p class="muted small center">Loading breakdown…</p>
+            </div>
+        </div>
+
+        <div class="card chart-card">
+            <div class="card-head">
+                <h3>Payments &amp; status</h3>
+                <span class="muted small">Live distribution</span>
+            </div>
+            <div class="chart-box" data-chart-split>
+                <p class="muted small center">Loading distribution…</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Operations: Active Rides + Fleet & Verification -->
+    <div class="grid-2">
+        <div class="card table-card">
+            <div class="card-head">
+                <h3>Live active rides <span class="badge badge-in-progress" data-a-active-count
+                                            th:text="${#lists.size(activeRides)}">0</span></h3>
+                <a th:href="@{/admin/bookings}" class="small">Manage all →</a>
+            </div>
+            <div data-a-active-rides>
+                <div th:if="${#lists.isEmpty(activeRides)}" class="empty-state small">
+                    <p class="muted">No active rides right now.</p>
+                </div>
+                <div class="table-wrap" th:unless="${#lists.isEmpty(activeRides)}">
+                    <table class="table">
+                        <thead><tr><th>#</th><th>Passenger</th><th>Driver</th><th>Route</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="b : ${activeRides}">
+                            <td th:text="${b.id}">1</td>
+                            <td th:text="${b.passenger.fullName}">Passenger</td>
+                            <td th:text="${b.driver != null ? b.driver.fullName : 'Matching…'}">Driver</td>
+                            <td>
+                                <span th:text="${b.pickupLocation + ' → ' + b.dropLocation}">A → B</span><br>
+                                <small class="muted" th:text="${b.vehicleType.icon + ' ₹' + b.fare}">Sedan</small>
+                            </td>
+                            <td><span th:replace="~{fragments/layout :: badge(${b.status})}"></span></td>
+                            <td class="actions">
+                                <form th:action="@{/admin/bookings/{id}/cancel(id=${b.id})}" method="post"
+                                      onsubmit="return confirm('Cancel this ride?');">
+                                    <input type="hidden" name="back" value="/admin">
+                                    <button type="submit" class="btn btn-xs btn-danger-ghost">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Live fleet &amp; approvals</h3>
+                <a th:href="@{/admin/drivers}" class="small">All drivers →</a>
+            </div>
+
+            <div data-a-pending>
+                <div th:unless="${#lists.isEmpty(pendingDrivers)}" class="pending-box">
+                    <div class="subhead">Awaiting verification (<span th:text="${#lists.size(pendingDrivers)}">0</span>)</div>
+                    <div class="fleet-row" th:each="d : ${pendingDrivers}">
+                        <span class="avatar" th:text="${d.user.initials}">KR</span>
+                        <div class="fleet-info">
+                            <b th:text="${d.user.fullName}">Kiran</b>
+                            <small class="muted" th:text="${d.vehicleType.icon + ' ' + d.vehicleModel + ' · ' + d.licenceNumber}">car</small>
+                        </div>
+                        <form th:action="@{/admin/drivers/{id}/verify(id=${d.id})}" method="post" class="inline">
+                            <input type="hidden" name="back" value="/admin">
+                            <button type="submit" class="btn btn-primary btn-xs">Verify</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="subhead mt-12">Drivers online right now</div>
+            <div data-a-fleet>
+                <div th:if="${#lists.isEmpty(onlineDrivers)}" class="empty-state small">
+                    <p class="muted">No drivers are currently online.</p>
+                </div>
+                <div class="fleet-list" th:unless="${#lists.isEmpty(onlineDrivers)}">
+                    <div class="fleet-row" th:each="d : ${onlineDrivers}">
+                        <span class="avatar" th:text="${d.user.initials}">SB</span>
+                        <div class="fleet-info">
+                            <b th:text="${d.user.fullName}">Suresh</b>
+                            <small class="muted" th:text="${d.vehicleType.icon + ' ' + d.vehicleModel + ' · ' + d.vehicleNumber}">car</small>
+                        </div>
+                        <span class="badge badge-completed">Online</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Bookings -->
+    <div class="card table-card">
+        <div class="card-head">
+            <h3>Latest bookings</h3>
+            <a th:href="@{/admin/bookings}" class="small">View all →</a>
+        </div>
+        <div data-a-recent>
+            <div th:if="${#lists.isEmpty(recentBookings)}" class="empty-state"><p class="muted">No bookings yet.</p></div>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(recentBookings)}">
+                <table class="table">
+                    <thead><tr><th>#</th><th>When</th><th>Passenger</th><th>Driver</th><th>Route</th><th>Fare</th><th>Status</th></tr></thead>
+                    <tbody>
+                    <tr th:each="b : ${recentBookings}">
+                        <td th:text="${b.id}">1</td>
+                        <td th:text="${#temporals.format(b.createdAt, 'dd MMM, hh:mm a')}">date</td>
+                        <td th:text="${b.passenger.fullName}">name</td>
+                        <td th:text="${b.driver != null ? b.driver.fullName : '—'}">driver</td>
+                        <td th:text="${b.pickupLocation + ' → ' + b.dropLocation}">A → B</td>
+                        <td th:text="'₹' + ${b.fare}">₹100</td>
+                        <td><span th:replace="~{fragments/layout :: badge(${b.status})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Log in')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container auth-page">
+    <div class="card auth-card">
+        <h2>Welcome back</h2>
+        <p class="muted">Log in as a passenger, driver or admin.</p>
+
+        <div class="alert alert-error" th:if="${param.error}">Wrong email or password.</div>
+        <div class="alert alert-error" th:if="${param.disabled}">This account has been disabled by the admin.</div>
+        <div class="alert alert-success" th:if="${param.logout}">You have been logged out.</div>
+        <div class="alert alert-success" th:if="${param.registered}">Account created! Please log in.</div>
+        <div class="alert alert-success" th:if="${param.driverRegistered}">Driver account created! You can log in now. You'll be able to go online once the admin verifies your documents.</div>
+
+        <form th:action="@{/login}" method="post" class="form" id="login-form">
+            <label>Email
+                <input type="email" name="email" id="login-email" required autofocus placeholder="you@example.com">
+            </label>
+            <label>Password
+                <input type="password" name="password" id="login-password" required placeholder="••••••">
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Log in</button>
+        </form>
+        <p class="small center">New here? <a th:href="@{/register/passenger}">Create a passenger account</a> or
+            <a th:href="@{/register/driver}">register as a driver</a>.</p>
+
+        <div class="quick-demo">
+            <div class="quick-demo-head">Quick switch to demo dashboards</div>
+            <div class="quick-demo-grid">
+                <button type="button" class="btn btn-outline btn-sm" data-demo-login="ravi@taxiflow.com" data-demo-pass="pass123">🧍 Passenger (Ravi)</button>
+                <button type="button" class="btn btn-outline btn-sm" data-demo-login="priya@taxiflow.com" data-demo-pass="pass123">🚕 Live Ride (Priya)</button>
+                <button type="button" class="btn btn-outline btn-sm" data-demo-login="suresh@taxiflow.com" data-demo-pass="driver123">🧑‍✈️ Driver (Suresh)</button>
+                <button type="button" class="btn btn-outline btn-sm" data-demo-login="arjun@taxiflow.com" data-demo-pass="driver123">🚙 Active Driver (Arjun)</button>
+                <button type="button" class="btn btn-outline btn-sm quick-demo-admin" data-demo-login="admin@taxiflow.com" data-demo-pass="admin123">📊 Admin Operations</button>
+            </div>
+        </div>
+
+        <details class="demo-box">
+            <summary>All demo credentials</summary>
+            <table class="mini-table">
+                <tr><td>Admin</td><td>admin@taxiflow.com</td><td>admin123</td></tr>
+                <tr><td>Passenger (Book)</td><td>ravi@taxiflow.com</td><td>pass123</td></tr>
+                <tr><td>Passenger (Live ride)</td><td>priya@taxiflow.com</td><td>pass123</td></tr>
+                <tr><td>Driver (Sedan · Online)</td><td>suresh@taxiflow.com</td><td>driver123</td></tr>
+                <tr><td>Driver (SUV · On trip)</td><td>arjun@taxiflow.com</td><td>driver123</td></tr>
+                <tr><td>Driver (Auto · Online)</td><td>lakshmi@taxiflow.com</td><td>driver123</td></tr>
+                <tr><td>Driver (Pending verify)</td><td>kiran@taxiflow.com</td><td>driver123</td></tr>
+            </table>
+        </details>
+    </div>
+</main>
+</body>
+</html>

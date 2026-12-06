@@ -1,0 +1,126 @@
+// ---------------------------------------------------------------
+// TaxiFlow CI/CD pipeline
+// Git push -> Checkout -> Build -> Test -> Package -> Docker build
+//          -> Deploy -> Health check
+// Works on Linux and Windows Jenkins agents (sh / bat chosen automatically).
+// If any stage fails, the pipeline stops, the build turns red and
+// the old version keeps running.
+// ---------------------------------------------------------------
+pipeline {
+    agent any
+
+    // If Maven / JDK are configured under "Manage Jenkins > Tools",
+    // uncomment and use the names you gave them there:
+    // tools {
+    //     maven 'Maven3'
+    //     jdk 'JDK17'
+    // }
+
+    environment {
+        IMAGE_NAME = 'taxiflow'
+        IMAGE_TAG  = "${env.BUILD_NUMBER}"
+        HEALTH_URL = 'http://localhost:8080/actuator/health'
+    }
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        disableConcurrentBuilds()
+    }
+
+    // Poll GitHub every ~5 minutes. A GitHub webhook also triggers builds instantly.
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build') {
+            steps {
+                runCmd('mvn -B clean compile')
+            }
+        }
+
+        stage('Test') {
+            steps {
+                runCmd('mvn -B test')
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                runCmd('mvn -B package -DskipTests')
+                archiveArtifacts artifacts: 'target/taxiflow.jar', fingerprint: true
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                runCmd("docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .")
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                // Remember the running version so we can roll back if the health check fails
+                runStatus("docker tag ${IMAGE_NAME}:latest ${IMAGE_NAME}:previous")
+                runCmd('docker compose up -d --no-build')
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                script {
+                    sleep(time: 20, unit: 'SECONDS')
+                    retry(12) {
+                        sleep(time: 5, unit: 'SECONDS')
+                        runCmd("curl -fsS ${HEALTH_URL}")
+                    }
+                }
+                // Healthy: this build becomes the new "latest"
+                runCmd("docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${IMAGE_NAME}:latest")
+            }
+            post {
+                failure {
+                    echo 'Health check failed - rolling back to the previous version'
+                    withEnv(['IMAGE_TAG=previous']) {
+                        runStatus('docker compose up -d --no-build app')
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "TaxiFlow build #${env.BUILD_NUMBER} deployed: http://localhost:8080"
+        }
+        failure {
+            echo "TaxiFlow build #${env.BUILD_NUMBER} failed - the previous version is still running."
+        }
+    }
+}
+
+// Run a command with sh on Linux/macOS agents and bat on Windows agents.
+def runCmd(String command) {
+    if (isUnix()) {
+        sh command
+    } else {
+        bat command
+    }
+}
+
+// Same, but never fails the build (used for optional steps).
+def runStatus(String command) {
+    return isUnix() ? sh(script: command, returnStatus: true)
+                    : bat(script: command, returnStatus: true)
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Drive with TaxiFlow')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container auth-page">
+    <div class="card auth-card wide">
+        <h2>Drive with TaxiFlow</h2>
+        <p class="muted">Register with your licence and vehicle. The admin verifies your details before you can go online.</p>
+        <form th:action="@{/register/driver}" th:object="${form}" method="post" class="form" novalidate>
+            <h4 class="form-section">Your details</h4>
+            <div class="form-grid">
+                <label>Full name
+                    <input type="text" th:field="*{fullName}" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small>
+                </label>
+                <label>Mobile number
+                    <input type="tel" th:field="*{phone}" maxlength="10" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></small>
+                </label>
+                <label>Email
+                    <input type="email" th:field="*{email}" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
+                </label>
+                <label>Password
+                    <input type="password" th:field="*{password}" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></small>
+                </label>
+            </div>
+            <h4 class="form-section">Licence &amp; vehicle</h4>
+            <div class="form-grid">
+                <label>Driving licence number
+                    <input type="text" th:field="*{licenceNumber}" placeholder="AP3120190012345" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('licenceNumber')}" th:errors="*{licenceNumber}"></small>
+                </label>
+                <label>Vehicle type
+                    <select th:field="*{vehicleType}" th:errorclass="invalid">
+                        <option value="">Choose…</option>
+                        <option th:each="v : ${vehicleTypes}" th:value="${v}" th:text="${v.icon + ' ' + v.label}"></option>
+                    </select>
+                    <small class="field-error" th:if="${#fields.hasErrors('vehicleType')}" th:errors="*{vehicleType}"></small>
+                </label>
+                <label>Registration number
+                    <input type="text" th:field="*{vehicleNumber}" placeholder="AP31 TX 4521" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('vehicleNumber')}" th:errors="*{vehicleNumber}"></small>
+                </label>
+                <label>Make &amp; model
+                    <input type="text" th:field="*{vehicleModel}" placeholder="Maruti Dzire" th:errorclass="invalid">
+                    <small class="field-error" th:if="${#fields.hasErrors('vehicleModel')}" th:errors="*{vehicleModel}"></small>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Register as driver</button>
+        </form>
+        <p class="small center">Already registered? <a th:href="@{/login}">Log in</a></p>
+    </div>
+</main>
+</body>
+</html>

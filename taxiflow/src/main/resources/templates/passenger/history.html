@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My rides')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container page">
+    <div class="page-head">
+        <div>
+            <h1>My rides</h1>
+            <p class="muted" th:text="${#lists.size(rides)} + ' bookings in total'">0 bookings</p>
+        </div>
+        <a th:href="@{/passenger}" class="btn btn-primary">Book a ride</a>
+    </div>
+    <div class="card table-card">
+        <div th:if="${#lists.isEmpty(rides)}" class="empty-state">
+            <div class="big-emoji">🛣️</div>
+            <p class="muted">You haven't booked any rides yet.</p>
+        </div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(rides)}">
+            <table class="table">
+                <thead>
+                <tr><th>#</th><th>Date</th><th>Route</th><th>Vehicle</th><th>Distance</th><th>Fare</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${rides}">
+                    <td th:text="${r.id}">1</td>
+                    <td th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy, hh:mm a')}">date</td>
+                    <td th:text="${r.pickupLocation + ' → ' + r.dropLocation}">A → B</td>
+                    <td th:text="${r.vehicleType.icon + ' ' + r.vehicleType.label}">Sedan</td>
+                    <td th:text="${r.distanceKm + ' km'}">5 km</td>
+                    <td><b th:text="'₹' + ${r.fare}">₹100</b></td>
+                    <td><span th:replace="~{fragments/layout :: badge(${r.status})}"></span></td>
+                    <td><a th:href="@{/passenger/rides/{id}(id=${r.id})}" class="small">Details</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
