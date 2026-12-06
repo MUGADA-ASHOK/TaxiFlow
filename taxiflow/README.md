@@ -83,7 +83,6 @@ Uses an in-memory H2 database, so the data resets when you stop the app.
 mvn spring-boot:run
 ```
 
-Open **http://localhost:8080**.
 
 ### Option 2: Build and test with one command
 
