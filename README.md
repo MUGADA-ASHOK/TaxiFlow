@@ -1,60 +1,260 @@
-# 🚕 TaxiFlow
+# 🚕 TaxiFlow – Smart Taxi Booking & Fleet Management System
 
-A full-stack, real-world-style taxi booking and fleet management web application built with **Java 17 + Spring Boot 3**, featuring **three live role-based dashboards** (Passenger, Driver, and Admin) backed by real-time JSON polling, an interactive city route map, and revenue analytics—packaged with **Maven**, containerized with **Docker & MySQL**, and automated via a **Jenkins** CI/CD pipeline.
+A full-stack taxi booking and fleet management application built using **Java 17, Spring Boot 3, and MySQL**. TaxiFlow provides a centralized platform for passengers to book rides, drivers to manage trip requests, and administrators to monitor fleet operations and business performance.
 
----
-
-## ✨ Key Features & 3 Live Dashboards
-
-| Role | Route | What It Does |
-|---|---|---|
-| **Passenger** | `/passenger` | Register & log in · KPI strip (completed rides, total spent, distance, live online drivers) · interactive **Visakhapatnam geo-route map** (17 preset city hubs, click-to-select pickup & drop) · live Haversine distance, ETA & upfront fare comparison across **Auto, Hatchback, Sedan & SUV** · live online driver availability per vehicle type · simulated payment (**Cash / UPI / Card**) · in-place live ride tracker (`Requested → Driver assigned → Driver arriving → In progress → Completed`) · cancel before trip starts · one-click **Rebook** & trip history (`/passenger/history`) |
-| **Driver** | `/driver` | Register with licence & vehicle details · KPI strip (today's earnings, total earnings, completed trips, distance driven) · **Online / Offline** toggle (enabled after admin verification) · auto-syncing incoming request queue filtered by vehicle type (no full-page flicker) · hover/click route map preview · optimistic-locked **Accept / Reject** · step-by-step ride progression (*Mark arrived at pickup → Start trip → Complete trip*) · full trip & earnings history (`/driver/history`) |
-| **Admin** | `/admin` | Live operations dashboard with Pause/Resume toggle · real-time KPIs (passengers, total/online/pending drivers, active/cancelled/completed bookings, today's & total revenue) · **7-day revenue & trips SVG chart**, **revenue by vehicle type**, and **payment & status split** · **Live Active Rides** monitor with one-click cancel · **Live Fleet & Approvals** queue with one-click driver verification · searchable & filterable management tables (`/admin/passengers`, `/admin/drivers`, `/admin/bookings`) |
-
-> **Quick Demo Switcher:** Visit `/login` to use **1-click demo login buttons** for Passenger, Live Ride Passenger, Driver, Active Driver, and Admin dashboards.
+The application features three role-based dashboards, real-time ride status updates, interactive route selection, dynamic fare calculation, fleet management, and revenue analytics. It also includes containerized deployment using Docker and an automated CI/CD pipeline with Jenkins.
 
 ---
 
-## 💰 Fare & Ride Flow
+## 📌 Table of Contents
+
+- [Overview](#-overview)
+- [Key Features](#-key-features)
+- [Application Workflow](#-application-workflow)
+- [Fare Calculation](#-fare-calculation)
+- [Technology Stack](#-technology-stack)
+- [Application Architecture](#-application-architecture)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [Docker Deployment](#-docker-deployment)
+- [Demo Accounts](#-demo-accounts)
+- [REST API Reference](#-rest-api-reference)
+- [Testing](#-testing)
+- [CI/CD Pipeline](#-cicd-pipeline)
+- [Future Enhancements](#-future-enhancements)
+
+---
+
+## 🎯 Overview
+
+TaxiFlow simulates the core operations of a real-world ride-booking platform through three independent role-based interfaces.
+
+| User Role | Responsibilities |
+|---|---|
+| Passenger | Book rides, compare fares, track trips, manage bookings and view ride history |
+| Driver | Manage availability, accept ride requests, update trip status and track earnings |
+| Administrator | Manage users and drivers, verify registrations, monitor rides and analyze revenue |
+
+The application uses Spring Boot REST endpoints to exchange JSON data with the frontend. Dashboard information and ride updates are refreshed through periodic polling without requiring full-page reloads.
+
+---
+
+## ✨ Key Features
+
+### 1. Passenger Dashboard
+
+- Passenger registration and authentication.
+- Dashboard displaying completed rides, total expenditure, distance travelled and available drivers.
+- Interactive Visakhapatnam city map with 17 predefined locations.
+- Select pickup and destination locations directly from the map.
+- Calculate route distance using the Haversine formula.
+- Estimate journey duration and fares across four vehicle categories.
+- View driver availability based on vehicle type.
+- Book rides with Cash, UPI or Card payment options (simulated).
+- Track ride progress through live status updates.
+- Cancel eligible bookings before the trip starts.
+- Rebook previous journeys.
+- Access complete booking history.
+
+### 2. Driver Dashboard
+
+- Driver registration with driving licence and vehicle information.
+- Admin-controlled driver verification.
+- Online and offline availability management.
+- Automatically refreshed ride request queue.
+- Incoming requests filtered according to vehicle category.
+- Interactive pickup and destination route preview.
+- Accept or reject incoming ride requests.
+- Optimistic locking to prevent concurrent ride acceptance conflicts.
+- Update ride progress through individual lifecycle stages.
+- View completed trips, daily earnings and overall earnings.
+- Access complete trip history.
+
+### 3. Admin Dashboard
+
+- Centralized fleet and booking management.
+- Pause and resume platform operations.
+- Monitor passenger and driver statistics.
+- Track online, offline and pending drivers.
+- Monitor active, completed and cancelled bookings.
+- View daily and overall platform revenue.
+- Seven-day revenue and trip analytics.
+- Revenue breakdown by vehicle category.
+- Payment method and booking status distribution.
+- Monitor active rides and cancel eligible bookings.
+- Verify pending driver registrations.
+- Search and filter passenger, driver and booking records.
+
+### 4. Additional Capabilities
+
+- Role-based authentication and authorization using Spring Security.
+- Dynamic fare calculation based on distance and vehicle category.
+- Haversine-based geographic distance calculation.
+- Real-time dashboard updates through JSON polling.
+- Optimistic locking for concurrent booking operations.
+- Database persistence using Spring Data JPA.
+- Unit and integration testing with JUnit 5 and Mockito.
+- Docker-based application and database deployment.
+- Jenkins-based automated build, test and deployment pipeline.
+
+---
+
+## 🔄 Application Workflow
+
+TaxiFlow follows a structured booking lifecycle from ride creation to completion.
+
+```text
+             PASSENGER
+                 |
+                 v
+          Select Pickup & Drop
+                 |
+                 v
+           Fare Estimation
+                 |
+                 v
+            Request Ride
+                 |
+                 v
+             REQUESTED
+                 |
+                 v
+          DRIVER ASSIGNED
+                 |
+                 v
+          DRIVER ARRIVING
+                 |
+                 v
+            IN PROGRESS
+                 |
+                 v
+             COMPLETED
+                 |
+                 v
+          PAYMENT RECORDED
+```
+
+A passenger can cancel an eligible ride before the trip begins. Administrators can also cancel active bookings according to the application's cancellation rules.
+
+### Ride Status Transitions
+
+| Status | Description |
+|---|---|
+| `REQUESTED` | Passenger has created a booking |
+| `DRIVER_ASSIGNED` | A driver has accepted the request |
+| `DRIVER_ARRIVING` | Driver is proceeding to the pickup location |
+| `IN_PROGRESS` | The journey has started |
+| `COMPLETED` | The journey has finished and payment is recorded |
+| `CANCELLED` | The booking has been cancelled |
+
+---
+
+## 💰 Fare Calculation
+
+TaxiFlow calculates fares dynamically using the selected route distance and vehicle category.
 
 ### Pricing Formula
-Configured in `src/main/resources/application.properties` (base **₹30**, **₹12/km**):
 
 ```text
-fare = round( max( (base + ratePerKm × distanceKm) × vehicleMultiplier, minimumFare ) )
+Base Fare = ₹30
+Rate Per KM = ₹12
+
+Fare = MAX(
+    (Base Fare + Rate Per KM × Distance) × Vehicle Multiplier,
+    Minimum Fare
+)
 ```
+
+The final fare is rounded to the nearest rupee.
+
+### Vehicle Pricing Configuration
 
 | Vehicle | Multiplier | Minimum Fare | Seats |
-|---|---|---|---|
-| 🛺 Auto | `0.8×` | ₹40 | 3 |
-| 🚗 Hatchback | `1.0×` | ₹60 | 4 |
-| 🚘 Sedan | `1.25×` | ₹80 | 4 |
-| 🚙 SUV | `1.6×` | ₹120 | 6 |
+|---|---:|---:|---:|
+| Auto | 0.8x | ₹40 | 3 |
+| Hatchback | 1.0x | ₹60 | 4 |
+| Sedan | 1.25x | ₹80 | 4 |
+| SUV | 1.6x | ₹120 | 6 |
 
-*Example:* A `10 km` Sedan trip costs `(30 + 12 × 10) × 1.25` = **₹188**.
+**Example:**
 
-### Ride Lifecycle Flow
+For a 10 km Sedan journey:
+
 ```text
-REQUESTED ──▶ DRIVER_ASSIGNED ──▶ DRIVER_ARRIVING ──▶ IN_PROGRESS ──▶ COMPLETED (Payment PAID recorded)
-    │                │                   │
-    └────────────────┴───────────────────┴──▶ CANCELLED (by Passenger before trip starts, or by Admin while active)
+Fare = (30 + 12 × 10) × 1.25
+     = 150 × 1.25
+     = ₹187.50
+     ≈ ₹188
 ```
+
+Pricing values are configurable through `application.properties`.
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Technology Stack
 
-| Layer | Technology |
+| Component | Technologies |
 |---|---|
-| **Language** | Java 17 |
-| **Framework** | Spring Boot 3.3.5 (Spring Web, Spring Data JPA, Spring Security 6, Bean Validation, Spring Boot Actuator) |
-| **Frontend** | Thymeleaf, HTML5, CSS3, Vanilla JavaScript (interactive SVG city map, live 4s dashboard polling, SVG/HTML analytics charts — zero external CDN dependencies) |
-| **Database** | MySQL 8.0 (Docker `mysql` profile) · H2 in-memory (default local dev & test profile) |
-| **Build Tool** | Apache Maven (`pom.xml` produces `target/taxiflow.jar`) |
-| **Testing** | JUnit 5, Mockito, Spring Boot Test, MockMvc, Spring Security Test |
-| **Containers** | Docker (multi-stage build), Docker Compose |
-| **CI/CD** | Jenkins Declarative Pipeline (`Jenkinsfile`) |
+| Programming Language | Java 17 |
+| Backend Framework | Spring Boot 3.3.5 |
+| Web Layer | Spring MVC, Spring Web |
+| Security | Spring Security 6 |
+| ORM | Spring Data JPA, Hibernate |
+| Frontend | Thymeleaf, HTML5, CSS3, JavaScript |
+| Database | MySQL 8.0, H2 Database |
+| Build Tool | Apache Maven |
+| Testing | JUnit 5, Mockito, MockMvc |
+| Containerization | Docker, Docker Compose |
+| CI/CD | Jenkins Declarative Pipeline |
+| Monitoring | Spring Boot Actuator |
+| Visualization | SVG-based maps and analytics charts |
+
+The frontend uses vanilla JavaScript and does not depend on external CDN libraries.
+
+---
+
+## 🏗️ Application Architecture
+
+TaxiFlow follows a layered Spring Boot architecture that separates web requests, business logic, persistence and presentation.
+
+```text
+                 CLIENT / BROWSER
+                        |
+                        v
+              THYMELEAF + JAVASCRIPT
+                        |
+                        v
+                 SPRING MVC LAYER
+              Controllers / REST APIs
+                        |
+                        v
+                  SERVICE LAYER
+           Business Logic and Validation
+                        |
+             +----------+----------+
+             |                     |
+             v                     v
+       REPOSITORY LAYER       SECURITY LAYER
+        Spring Data JPA       Spring Security
+             |
+             v
+        HIBERNATE ORM
+             |
+             v
+       DATABASE LAYER
+        MySQL / H2
+```
+
+### Architectural Components
+
+| Layer | Responsibility |
+|---|---|
+| Controller | Handles HTTP requests, authentication flows and API responses |
+| Service | Implements booking, fare calculation, driver management and business rules |
+| Repository | Handles database operations through Spring Data JPA |
+| Model | Defines users, driver profiles, bookings, payments and enums |
+| DTO | Transfers structured data between application layers |
+| Configuration | Manages security, application initialization and environment settings |
 
 ---
 
@@ -62,173 +262,375 @@ REQUESTED ──▶ DRIVER_ASSIGNED ──▶ DRIVER_ARRIVING ──▶ IN_PROGR
 
 ```text
 taxiflow/
-├── pom.xml                                  # Maven build & dependencies (target/taxiflow.jar)
-├── Dockerfile                               # Multi-stage build (Maven JDK 17 -> JRE 17 Alpine)
-├── docker-compose.yml                       # App + MySQL 8.0 services, healthcheck & volume
-├── Jenkinsfile                              # 7-stage CI/CD pipeline with rollback
+│
+├── pom.xml
+├── Dockerfile
+├── docker-compose.yml
+├── Jenkinsfile
+│
 └── src/
     ├── main/
     │   ├── java/com/taxiflow/
+    │   │   │
     │   │   ├── TaxiFlowApplication.java
+    │   │   │
     │   │   ├── config/
-    │   │   │   ├── SecurityConfig.java      # Role-based routing & endpoint protection
-    │   │   │   └── DataInitializer.java     # Seeds admin + multi-day demo data & live rides
-    │   │   ├── model/                       # User, DriverProfile, Booking, Payment, enums
-    │   │   ├── repository/                  # Spring Data JPA repositories & analytics queries
-    │   │   ├── service/                     # BookingService, UserService, FareCalculator,
-    │   │   │                                # DistanceCalculator (Haversine), LocationService
-    │   │   ├── dto/                         # BookingForm, FareEstimate, DashboardStats, Location
-    │   │   └── web/                         # Passenger, Driver, Admin, Auth, Home & ApiController
+    │   │   │   ├── SecurityConfig.java
+    │   │   │   └── DataInitializer.java
+    │   │   │
+    │   │   ├── model/
+    │   │   ├── repository/
+    │   │   ├── service/
+    │   │   ├── dto/
+    │   │   └── web/
+    │   │
     │   └── resources/
-    │       ├── application.properties       # Default H2 profile (PORT env var or 8080)
-    │       ├── application-mysql.properties # MySQL profile for Docker Compose
-    │       ├── templates/                   # Thymeleaf views (auth, passenger, driver, admin)
+    │       ├── application.properties
+    │       ├── application-mysql.properties
+    │       │
+    │       ├── templates/
+    │       │   ├── auth/
+    │       │   ├── passenger/
+    │       │   ├── driver/
+    │       │   └── admin/
+    │       │
     │       └── static/
-    │           ├── css/style.css
-    │           └── js/app.js                # City map, fare estimator, live polling & charts
-    └── test/java/com/taxiflow/              # Unit & MockMvc integration tests (34 tests)
+    │           ├── css/
+    │           │   └── style.css
+    │           └── js/
+    │               └── app.js
+    │
+    └── test/
+        └── java/com/taxiflow/
 ```
 
 ---
 
-## 🚀 Running Locally
+## 🚀 Getting Started
 
-**Prerequisites:** JDK 17+ and Maven 3.9+. (For Docker mode: Docker Desktop / Docker Engine + Docker Compose.)
+### Prerequisites
 
-### Option 1: Quick Start with Maven (H2 In-Memory DB)
-No database setup required. Demo accounts and 7-day sample rides are seeded automatically on startup (`taxiflow.demo-data=true`).
+Make sure the following tools are installed:
+
+- Java Development Kit (JDK) 17 or later
+- Apache Maven 3.9+
+- Git
+
+Docker is required only if you want to run the MySQL containerized setup.
+
+### 1. Clone the Repository
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd taxiflow
+```
+
+### 2. Run the Application
+
+The default configuration uses an H2 in-memory database, so no external database installation is required.
 
 ```bash
 mvn spring-boot:run
 ```
 
-Open **http://localhost:8080** (or **http://localhost:8080/login**).
+### 3. Access the Application
 
-> If port `8080` is already in use (e.g., by Jenkins or Apache), run on another port:
-> ```bash
-> # Linux / macOS
-> PORT=8081 mvn spring-boot:run
->
-> # Windows PowerShell
-> $env:PORT = '8081'; mvn spring-boot:run
-> ```
+Open your browser:
 
-### Option 2: Build JAR & Run
+```text
+http://localhost:8080
+```
+
+Login page:
+
+```text
+http://localhost:8080/login
+```
+
+Demo data is initialized automatically when enabled.
+
+### 4. Build and Run the JAR
+
 ```bash
 mvn clean package
+```
+
+Run the generated application:
+
+```bash
 java -jar target/taxiflow.jar
+```
+
+### 5. Change the Application Port
+
+Linux/macOS:
+
+```bash
+PORT=8081 mvn spring-boot:run
+```
+
+Windows PowerShell:
+
+```powershell
+$env:PORT = '8081'
+mvn spring-boot:run
 ```
 
 ---
 
-## 🐳 Running with Docker & MySQL
+## 🐳 Docker Deployment
 
-Starts both `taxiflow-mysql` (MySQL 8.0) and `taxiflow-app` (Spring Boot with `SPRING_PROFILES_ACTIVE=mysql`) on the `taxiflow-net` bridge network:
+TaxiFlow supports containerized deployment using Docker Compose with MySQL 8.0.
+
+The Compose configuration starts two services:
+
+- `taxiflow-app`: Spring Boot application.
+- `taxiflow-mysql`: MySQL database.
+
+### Start the Application
 
 ```bash
 docker compose up --build
 ```
 
-- **Health Check:** `http://localhost:8080/actuator/health`
-- **MySQL Host Port:** `localhost:3307` (database: `taxiflow`, user: `taxiflow`, password: `taxiflow`, persisted in the `mysql-data` Docker volume)
+### Service Configuration
 
-Stop containers:
+| Service | Configuration |
+|---|---|
+| Application | `localhost:8080` |
+| Health Endpoint | `localhost:8080/actuator/health` |
+| MySQL Host Port | `localhost:3307` |
+| Database Name | `taxiflow` |
+| Database User | `taxiflow` |
+
+Database credentials should be moved to environment variables or a secrets manager before production deployment.
+
+### Stop the Containers
+
+Stop containers while preserving database data:
+
 ```bash
-docker compose down        # keep MySQL data volume
-docker compose down -v     # remove MySQL data volume too
+docker compose down
 ```
 
-### Multi-Stage `Dockerfile` Overview
-1. **Build Stage (`maven:3.9-eclipse-temurin-17`):** Resolves dependencies (`mvn dependency:go-offline`) and builds `target/taxiflow.jar`.
-2. **Runtime Stage (`eclipse-temurin:17-jre-alpine`):** Runs as a non-root `taxiflow` user with JVM container memory limits (`-XX:MaxRAMPercentage=75`) and a built-in Docker `HEALTHCHECK` polling `/actuator/health`.
+Stop containers and remove the database volume:
+
+```bash
+docker compose down -v
+```
+
+### Multi-Stage Docker Build
+
+The Dockerfile uses a multi-stage build:
+
+1. **Build Stage:** Maven with Eclipse Temurin JDK 17 compiles and packages the application.
+2. **Runtime Stage:** A lightweight Eclipse Temurin JRE 17 Alpine image runs the generated JAR.
+3. The application runs using a non-root Linux user.
+4. JVM memory settings are configured for container environments.
+5. Docker health checks monitor the application health endpoint.
 
 ---
 
 ## 🔑 Demo Accounts
 
-Automatically created on startup (disable anytime with `--taxiflow.demo-data=false`):
+The application provides preconfigured demo accounts for testing all three dashboards.
 
-| Role | Email | Password | Initial State |
-|---|---|---|---|
-| **Admin** | `admin@taxiflow.com` | `admin123` | Full fleet & revenue analytics |
-| **Passenger** | `ravi@taxiflow.com` | `pass123` | Ready to book a new ride |
-| **Passenger** | `priya@taxiflow.com` | `pass123` | Has a live `IN_PROGRESS` SUV ride |
-| **Passenger** | `ananya@taxiflow.com` | `pass123` | Has an open `REQUESTED` Sedan ride |
-| **Driver (Sedan)** | `suresh@taxiflow.com` | `driver123` | Verified & Online (sees Ananya's request) |
-| **Driver (Auto)** | `lakshmi@taxiflow.com` | `driver123` | Verified & Online |
-| **Driver (SUV)** | `arjun@taxiflow.com` | `driver123` | Verified & Online (on active ride with Priya) |
-| **Driver (Hatchback)** | `meena@taxiflow.com` | `driver123` | Verified & Online |
-| **Driver (Hatchback)** | `kiran@taxiflow.com` | `driver123` | **Pending admin verification** |
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@taxiflow.com` | `admin123` |
+| Passenger | `ravi@taxiflow.com` | `pass123` |
+| Passenger | `priya@taxiflow.com` | `pass123` |
+| Passenger | `ananya@taxiflow.com` | `pass123` |
+| Driver – Sedan | `suresh@taxiflow.com` | `driver123` |
+| Driver – Auto | `lakshmi@taxiflow.com` | `driver123` |
+| Driver – SUV | `arjun@taxiflow.com` | `driver123` |
+| Driver – Hatchback | `meena@taxiflow.com` | `driver123` |
+| Driver – Pending | `kiran@taxiflow.com` | `driver123` |
 
-### Try the End-to-End Live Flow
-1. Open one browser window and log in as **Ravi** (`ravi@taxiflow.com`), select Pickup & Drop on the map, choose **Sedan**, and click **Request ride**.
-2. Open a second/incognito window and log in as **Suresh** (`suresh@taxiflow.com`). Within ~4 seconds the new request appears automatically — click **Accept**, then step through **Mark arrived at pickup → Start trip → Complete trip**.
-3. Open a third window as **Admin** (`admin@taxiflow.com`) to watch the live active ride, online fleet, charts, and revenue update in real time.
+### Suggested Demo Scenarios
+
+**Scenario 1 – Passenger Booking**
+
+1. Log in as Ravi.
+2. Select pickup and drop locations.
+3. Compare the fare estimates.
+4. Select a vehicle and request a ride.
+5. Track the booking status.
+
+**Scenario 2 – Driver Ride Management**
+
+1. Log in as Suresh in another browser or incognito window.
+2. Wait for the incoming ride request.
+3. Accept the booking.
+4. Mark arrival at pickup.
+5. Start and complete the trip.
+
+**Scenario 3 – Admin Monitoring**
+
+1. Log in as Admin.
+2. Monitor the active ride.
+3. Review driver availability.
+4. Verify pending driver registrations.
+5. Observe the dashboard analytics.
+
+The login page also provides one-click demo login options.
 
 ---
 
-## 🌐 REST & Live Dashboard APIs
+## 🌐 REST API Reference
+
+TaxiFlow exposes REST endpoints for location lookup, fare estimation, booking status and dashboard updates.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/locations` | Public | Preset city hubs with latitude & longitude |
-| `GET` | `/api/fare?pickup=...&drop=...` | Public | Haversine distance, ETA & fare estimates for all vehicles |
-| `GET` | `/api/rides/{id}/status` | Passenger / Driver | Live status, step, and driver info for a ride |
-| `GET` | `/api/passenger/dashboard` | `ROLE_PASSENGER` | Live KPIs, online drivers per vehicle, active & recent rides |
-| `GET` | `/api/driver/dashboard` | `ROLE_DRIVER` | Live driver earnings, online status, active ride & open requests |
-| `GET` | `/api/admin/dashboard` | `ROLE_ADMIN` | Live platform KPIs, active rides, fleet, pending approvals & chart data |
-| `GET` | `/actuator/health` | Public | Application health endpoint used by Docker & Jenkins |
+| GET | `/api/locations` | Public | Retrieves predefined city locations |
+| GET | `/api/fare` | Public | Calculates distance, ETA and vehicle fares |
+| GET | `/api/rides/{id}/status` | Passenger / Driver | Retrieves ride status |
+| GET | `/api/passenger/dashboard` | Passenger | Passenger dashboard data |
+| GET | `/api/driver/dashboard` | Driver | Driver dashboard data |
+| GET | `/api/admin/dashboard` | Admin | Administrative dashboard data |
+| GET | `/actuator/health` | Public | Application health status |
+
+### Fare API Example
+
+```http
+GET /api/fare?pickup=1&drop=5
+```
+
+The API returns route distance, estimated travel duration and fare estimates for the available vehicle categories.
+
+### Live Dashboard Updates
+
+The frontend periodically requests dashboard JSON data using JavaScript polling.
+
+This allows dashboard statistics, ride requests and booking statuses to update without refreshing the entire page.
 
 ---
 
 ## 🧪 Testing
 
-Run the full unit and integration test suite:
+TaxiFlow includes unit and integration tests using JUnit 5, Mockito and Spring Boot Test.
+
+Run the test suite:
 
 ```bash
 mvn test
 ```
 
-| Test Class | Scope | What It Verifies |
-|---|---|---|
-| `FareCalculatorTest` | Unit | Formula, multipliers, minimum fares, negative-distance guard |
-| `DistanceCalculatorTest` | Unit | Haversine accuracy, symmetry, rounding, preset locations |
-| `BookingStatusTest` | Unit | Status transitions, step order, cancellation rules |
-| `BookingServiceTest` | Unit (Mockito) | Booking validation, single active ride rule, optimistic accept, vehicle matching, simulated payment, reject filtering |
-| `TaxiFlowApplicationTests` | Integration (Spring Boot + MockMvc + H2) | Pages load, `/actuator/health`, `/api/fare`, role-based security, login redirects, full end-to-end ride lifecycle, and all 3 live dashboard JSON APIs |
+### Test Coverage
 
-JUnit XML reports are generated in `target/surefire-reports/`.
+| Test Class | Testing Scope |
+|---|---|
+| `FareCalculatorTest` | Fare formula, vehicle multipliers and minimum fares |
+| `DistanceCalculatorTest` | Haversine calculation, distance symmetry and rounding |
+| `BookingStatusTest` | Ride status transitions and cancellation rules |
+| `BookingServiceTest` | Booking validation, concurrency handling, vehicle matching and payment simulation |
+| `TaxiFlowApplicationTests` | Application integration, REST APIs, security and ride lifecycle |
+
+The integration tests use MockMvc and an H2 database.
+
+JUnit XML test reports are generated under:
+
+```text
+target/surefire-reports/
+```
 
 ---
 
-## ⚙️ CI/CD with Jenkins (`Jenkinsfile`)
+## ⚙️ CI/CD Pipeline with Jenkins
 
-Every code push runs automatically through the 7-stage declarative pipeline (supports both Linux `sh` and Windows `bat` agents):
+TaxiFlow includes a Jenkins Declarative Pipeline that automates the application build, testing, packaging, containerization and deployment process.
+
+### Pipeline Workflow
 
 ```text
-Git Push ──▶ Checkout ──▶ Build ──▶ Test ──▶ Package ──▶ Docker Build ──▶ Deploy ──▶ Health Check
-                                                                                          │
-                                                                             (if failed) ─┴─▶ Rollback to :previous
+       GITHUB REPOSITORY
+               |
+               v
+           CHECKOUT
+               |
+               v
+          BUILD PROJECT
+               |
+               v
+          RUN TESTS
+               |
+               v
+        PACKAGE APPLICATION
+               |
+               v
+          DOCKER BUILD
+               |
+               v
+            DEPLOY
+               |
+               v
+          HEALTH CHECK
+               |
+          +----+----+
+          |         |
+        PASS       FAIL
+          |         |
+          v         v
+       SUCCESS   ROLLBACK
 ```
 
-| Stage | Command / Action | Purpose |
-|---|---|---|
-| **1. Checkout** | `checkout scm` | Pulls the latest source from GitHub |
-| **2. Build** | `mvn -B clean compile` | Compiles Java sources & copies resources |
-| **3. Test** | `mvn -B test` | Runs all 34 tests & publishes JUnit XML reports |
-| **4. Package** | `mvn -B package -DskipTests` | Builds & archives `target/taxiflow.jar` |
-| **5. Docker Build** | `docker build -t taxiflow:${BUILD_NUMBER} .` | Builds versioned Docker image |
-| **6. Deploy** | `docker tag` + `docker compose up -d --no-build` | Tags `:latest` as `:previous` and starts new containers |
-| **7. Health Check** | Retries `curl -fsS http://localhost:8080/actuator/health` | Verifies `UP`; tags build as `:latest`, or rolls back to `:previous` on failure |
+### Pipeline Stages
 
-### Jenkins Setup Guide
-1. **Prerequisites on the Jenkins agent:** Install **JDK 17+**, **Maven 3.9+**, **Docker**, and `curl` (ensure Docker Desktop / Docker daemon is running).
-   - *If running Jenkins inside a container:* mount `-v /var/run/docker.sock:/var/run/docker.sock` and install the Docker CLI inside the Jenkins container.
-2. **Port Conflict Tip:** Jenkins defaults to port `8080`, which is the same port TaxiFlow uses. Run Jenkins on another port (e.g., `--httpPort=9090`) so `http://localhost:8080/actuator/health` remains dedicated to TaxiFlow.
-3. **Create the Pipeline Job:**
-   - In Jenkins, click **New Item → Pipeline**.
-   - Under **Pipeline**, choose **Pipeline script from SCM** → **Git**, enter your GitHub repo URL, and set **Script Path** to `Jenkinsfile` (or `taxiflow/Jenkinsfile` if `taxiflow/` is a subfolder in your repository).
-4. **Triggers:**
-   - Polling is pre-configured (`pollSCM('H/5 * * * *')`) to check GitHub every 5 minutes.
-   - For instant builds on push, enable **GitHub hook trigger for GITScm polling** and add a GitHub webhook pointing to `http://<jenkins-host>:9090/github-webhook/`.
-5. Click **Build Now** to run the full pipeline and inspect test results, archived `taxiflow.jar`, and live deployment.
+| Stage | Operation | Purpose |
+|---|---|---|
+| 1. Checkout | `checkout scm` | Retrieves the latest source code |
+| 2. Build | `mvn clean compile` | Compiles the application |
+| 3. Test | `mvn test` | Executes unit and integration tests |
+| 4. Package | `mvn package -DskipTests` | Generates the executable JAR |
+| 5. Docker Build | `docker build` | Creates a versioned Docker image |
+| 6. Deploy | `docker compose up -d --no-build` | Deploys the application containers |
+| 7. Health Check | `curl` | Checks application availability and triggers rollback on failure |
+
+### Jenkins Configuration
+
+1. Install JDK 17, Maven 3.9+, Docker and curl on the Jenkins agent.
+2. Create a new Jenkins Pipeline job.
+3. Select **Pipeline script from SCM**.
+4. Configure Git as the source control system.
+5. Provide the GitHub repository URL.
+6. Set the script path to `Jenkinsfile`.
+7. Configure a GitHub webhook or use the configured SCM polling schedule.
+8. Execute the pipeline and monitor the build stages.
+
+**Note:** Jenkins and TaxiFlow should use different host ports if they run on the same machine. The example configuration uses port `9090` for Jenkins and `8080` for TaxiFlow.
+
+---
+
+## 🔮 Future Enhancements
+
+Potential improvements for future versions include:
+
+- WebSocket-based real-time ride updates instead of periodic polling.
+- Integration with real payment gateways.
+- Google Maps or OpenStreetMap routing integration.
+- GPS-based live driver tracking.
+- Automated driver-passenger matching.
+- Redis caching for frequently accessed dashboard data.
+- Cloud deployment with automated release management.
+- Advanced analytics and operational reporting.
+
+---
+
+## 👨‍💻 Author
+
+**Mugada Ashok**
+
+B.Tech – Computer Science and Engineering
+
+**Technical Interests:** Java, Spring Boot, Backend Development, REST APIs and Database Systems.
+
+- GitHub: [MUGADA-ASHOK](https://github.com/MUGADA-ASHOK)
+- LinkedIn: [ashokmugada](https://www.linkedin.com/in/ashokmugada/)
+- LeetCode: [ashok_mugada](https://leetcode.com/u/ashok_mugada/)
+
+---
+
+## 📄 License
+
+This project is developed for learning and demonstration purposes. Add a LICENSE file to the repository if you intend to distribute it under a specific open-source license.
